@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iFrame Auto-Resize Demo - Apply iFramer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .demo-section {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin: 20px 0;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        .controls-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .control-group {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .control-group h3 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin: 5px;
+            transition: all 0.2s ease;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button.secondary {
+            background: #6c757d;
+        }
+        
+        button.danger {
+            background: #dc3545;
+        }
+        
+        button.success {
+            background: #28a745;
+        }
+        
+        .iframe-container {
+            position: relative;
+            border: 2px solid #dee2e6;
+            border-radius: 8px;
+            overflow: hidden;
+            margin: 20px 0;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+        }
+        
+        .iframe-container.loading {
+            border-color: #667eea;
+        }
+        
+        .iframe-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+        
+        .iframe-container.loading::before {
+            transform: scaleX(1);
+        }
+        
+        iframe {
+            width: 100%;
+            border: none;
+            display: block;
+            transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .status-panel {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 3px 0;
+        }
+        
+        .status-label {
+            font-weight: 600;
+            color: #495057;
+        }
+        
+        .status-value {
+            color: #28a745;
+            font-weight: 500;
+        }
+        
+        .log-panel {
+            background: #212529;
+            color: #28a745;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 15px 0;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-entry {
+            margin: 2px 0;
+            padding: 2px 0;
+        }
+        
+        .log-timestamp {
+            color: #6c757d;
+        }
+        
+        .log-info { color: #17a2b8; }
+        .log-success { color: #28a745; }
+        .log-warning { color: #ffc107; }
+        .log-error { color: #dc3545; }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+        
+        @media (max-width: 768px) {
+            .controls-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 iFrame Auto-Resize Demo</h1>
+            <p>Advanced iframe height adjustment with postMessage communication</p>
+        </div>
+        
+        <div class="demo-section">
+            <h2>🎮 Interactive Controls</h2>
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>🌍 Domain Testing</h3>
+                    <button onclick="loadFromDomain('http://localhost:3000')">localhost:3000</button>
+                    <button onclick="loadFromDomain('http://127.0.0.1:3000')">127.0.0.1:3000</button>
+                    <button onclick="loadFromDomain('http://localhost:8080')">Proxy :8080</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>📏 Manual Resize</h3>
+                    <button onclick="setIframeHeight(300)">Small (300px)</button>
+                    <button onclick="setIframeHeight(600)">Medium (600px)</button>
+                    <button onclick="setIframeHeight(900)">Large (900px)</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>🔄 Actions</h3>
+                    <button class="success" onclick="enableAutoResize()">Enable Auto-Resize</button>
+                    <button class="secondary" onclick="disableAutoResize()">Disable Auto-Resize</button>
+                    <button class="danger" onclick="clearLog()">Clear Log</button>
+                </div>
+                
+                <div class="control-group">
+                    <h3>🧪 Test Scenarios</h3>
+                    <button onclick="simulateContentChange()">Simulate Content Change</button>
+                    <button onclick="testResponsive()">Test Responsive</button>
+                    <button onclick="stressTest()">Stress Test</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h2>📊 Real-time Status</h2>
+            <div class="status-panel">
+                <div class="status-item">
+                    <span class="status-label">Current Height:</span>
+                    <span class="status-value" id="currentHeight">400px</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Auto-Resize:</span>
+                    <span class="status-value" id="autoResizeStatus">Enabled</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Last Resize:</span>
+                    <span class="status-value" id="lastResize">Never</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Message Count:</span>
+                    <span class="status-value" id="messageCount">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">Current Domain:</span>
+                    <span class="status-value" id="currentDomain">None</span>
+                </div>
+            </div>
+            
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="responseTime">0ms</div>
+                    <div class="metric-label">Response Time</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="resizeCount">0</div>
+                    <div class="metric-label">Resize Events</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="errorCount">0</div>
+                    <div class="metric-label">Errors</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="avgHeight">400px</div>
+                    <div class="metric-label">Avg Height</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h2>🖼️ iFrame Container</h2>
+            <div class="iframe-container" id="iframeContainer">
+                <iframe id="testFrame" src="about:blank" height="400"></iframe>
+            </div>
+        </div>
+        
+        <div class="demo-section">
+            <h2>📝 Event Log</h2>
+            <div class="log-panel" id="logPanel">
+                <div class="log-entry log-info">
+                    <span class="log-timestamp">[00:00:00]</span> Demo initialized - Ready for testing
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class IFrameResizeDemo {
+            constructor() {
+                this.iframe = document.getElementById('testFrame');
+                this.logPanel = document.getElementById('logPanel');
+                this.iframeContainer = document.getElementById('iframeContainer');
+                
+                this.autoResizeEnabled = true;
+                this.messageCount = 0;
+                this.resizeCount = 0;
+                this.errorCount = 0;
+                this.heights = [];
+                this.startTime = Date.now();
+                
+                this.initializeEventListeners();
+                this.startPerformanceMonitoring();
+                this.log('System initialized successfully', 'success');
+            }
+            
+            initializeEventListeners() {
+                // PostMessage listener for iframe communication
+                window.addEventListener('message', (event) => {
+                    this.handleMessage(event);
+                });
+                
+                // Iframe load events
+                this.iframe.addEventListener('load', () => {
+                    this.handleIframeLoad();
+                });
+                
+                this.iframe.addEventListener('error', () => {
+                    this.handleIframeError();
+                });
+                
+                // Window resize for responsive testing
+                window.addEventListener('resize', () => {
+                    if (this.autoResizeEnabled) {
+                        this.requestIframeResize();
+                    }
+                });
+            }
+            
+            handleMessage(event) {
+                this.messageCount++;
+                this.updateStatus('messageCount', this.messageCount);
+                
+                const responseTime = Date.now() - this.startTime;
+                this.updateStatus('responseTime', responseTime + 'ms');
+                
+                this.log(`Message from ${event.origin}: ${JSON.stringify(event.data)}`, 'info');
+                
+                if (event.data && event.data.type === 'resize') {
+                    this.handleResizeMessage(event.data);
+                } else if (event.data && event.data.type === 'contentHeight') {
+                    this.handleContentHeightMessage(event.data);
+                } else if (event.data && event.data.type === 'ready') {
+                    this.handleReadyMessage(event.data);
+                } else {
+                    this.log(`Unknown message type: ${event.data?.type}`, 'warning');
+                }
+            }
+            
+            handleResizeMessage(data) {
+                if (!this.autoResizeEnabled) {
+                    this.log('Auto-resize disabled, ignoring resize request', 'warning');
+                    return;
+                }
+                
+                const height = parseInt(data.height);
+                if (isNaN(height) || height < 50 || height > 2000) {
+                    this.log(`Invalid height value: ${data.height}`, 'error');
+                    this.errorCount++;
+                    this.updateStatus('errorCount', this.errorCount);
+                    return;
+                }
+                
+                this.resizeIframe(height);
+                this.log(`Height adjusted to ${height}px`, 'success');
+            }
+            
+            handleContentHeightMessage(data) {
+                const height = parseInt(data.height);
+                const scrollHeight = parseInt(data.scrollHeight);
+                const clientHeight = parseInt(data.clientHeight);
+                
+                this.log(`Content metrics - Height: ${height}px, Scroll: ${scrollHeight}px, Client: ${clientHeight}px`, 'info');
+                
+                // Use scrollHeight for auto-resize
+                if (this.autoResizeEnabled && scrollHeight > 0) {
+                    const adjustedHeight = Math.max(scrollHeight + 20, 300); // Add padding
+                    this.resizeIframe(adjustedHeight);
+                }
+            }
+            
+            handleReadyMessage(data) {
+                this.log('iFrame ready for communication', 'success');
+                this.requestContentMetrics();
+            }
+            
+            resizeIframe(height) {
+                const oldHeight = parseInt(this.iframe.style.height) || parseInt(this.iframe.height) || 400;
+                this.iframe.style.height = height + 'px';
+                
+                this.resizeCount++;
+                this.heights.push(height);
+                
+                // Update UI
+                this.updateStatus('currentHeight', height + 'px');
+                this.updateStatus('lastResize', new Date().toLocaleTimeString());
+                this.updateStatus('resizeCount', this.resizeCount);
+                this.updateStatus('avgHeight', Math.round(this.heights.reduce((a, b) => a + b, 0) / this.heights.length) + 'px');
+                
+                // Add loading animation
+                this.iframeContainer.classList.add('loading');
+                setTimeout(() => {
+                    this.iframeContainer.classList.remove('loading');
+                }, 400);
+                
+                this.log(`Resized from ${oldHeight}px to ${height}px`, 'success');
+            }
+            
+            handleIframeLoad() {
+                this.log('iFrame loaded successfully', 'success');
+                
+                // Try to inject resize monitoring script
+                try {
+                    const iframeDoc = this.iframe.contentDocument || this.iframe.contentWindow.document;
+                    this.injectResizeMonitor(iframeDoc);
+                } catch (e) {
+                    this.log('Cross-origin iframe - cannot inject resize monitor', 'warning');
+                    this.sendPostMessage({ type: 'requestResizeMonitor' });
+                }
+            }
+            
+            handleIframeError() {
+                this.errorCount++;
+                this.updateStatus('errorCount', this.errorCount);
+                this.log('Error loading iframe', 'error');
+            }
+            
+            injectResizeMonitor(doc) {
+                if (doc.getElementById('resize-monitor')) return; // Already injected
+                
+                const script = doc.createElement('script');
+                script.id = 'resize-monitor';
+                script.textContent = `
+                    let lastHeight = 0;
+                    
+                    function reportHeight() {
+                        const height = Math.max(
+                            document.body.scrollHeight,
+                            document.body.offsetHeight,
+                            document.documentElement.clientHeight,
+                            document.documentElement.scrollHeight,
+                            document.documentElement.offsetHeight
+                        );
+                        
+                        if (height !== lastHeight) {
+                            lastHeight = height;
+                            parent.postMessage({
+                                type: 'resize',
+                                height: height,
+                                timestamp: Date.now()
+                            }, '*');
+                        }
+                    }
+                    
+                    // Initial report
+                    reportHeight();
+                    
+                    // Monitor for changes
+                    const observer = new ResizeObserver(reportHeight);
+                    observer.observe(document.body);
+                    
+                    // Fallback polling
+                    setInterval(reportHeight, 1000);
+                    
+                    // Report ready
+                    parent.postMessage({ type: 'ready' }, '*');
+                `;
+                
+                doc.head.appendChild(script);
+                this.log('Resize monitor injected successfully', 'success');
+            }
+            
+            sendPostMessage(message) {
+                try {
+                    this.iframe.contentWindow.postMessage(message, '*');
+                    this.log(`Sent message: ${JSON.stringify(message)}`, 'info');
+                } catch (e) {
+                    this.log(`Error sending message: ${e.message}`, 'error');
+                    this.errorCount++;
+                    this.updateStatus('errorCount', this.errorCount);
+                }
+            }
+            
+            requestContentMetrics() {
+                this.sendPostMessage({ type: 'requestMetrics' });
+            }
+            
+            requestIframeResize() {
+                this.sendPostMessage({ type: 'requestResize' });
+            }
+            
+            updateStatus(key, value) {
+                const element = document.getElementById(key);
+                if (element) {
+                    element.textContent = value;
+                }
+            }
+            
+            log(message, type = 'info') {
+                const timestamp = new Date().toLocaleTimeString();
+                const logEntry = document.createElement('div');
+                logEntry.className = `log-entry log-${type}`;
+                logEntry.innerHTML = `<span class="log-timestamp">[${timestamp}]</span> ${message}`;
+                
+                this.logPanel.appendChild(logEntry);
+                this.logPanel.scrollTop = this.logPanel.scrollHeight;
+                
+                // Keep only last 100 entries
+                const entries = this.logPanel.querySelectorAll('.log-entry');
+                if (entries.length > 100) {
+                    entries[0].remove();
+                }
+            }
+            
+            startPerformanceMonitoring() {
+                setInterval(() => {
+                    const memoryInfo = performance.memory;
+                    if (memoryInfo) {
+                        this.log(`Memory: ${Math.round(memoryInfo.usedJSHeapSize / 1024 / 1024)}MB used`, 'info');
+                    }
+                }, 30000); // Every 30 seconds
+            }
+        }
+        
+        // Global demo instance
+        let demo;
+        
+        // Initialize demo when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            demo = new IFrameResizeDemo();
+        });
+        
+        // Global functions for button controls
+        function loadFromDomain(url) {
+            demo.iframe.src = url;
+            demo.updateStatus('currentDomain', url);
+            demo.log(`Loading iframe from: ${url}`, 'info');
+        }
+        
+        function setIframeHeight(height) {
+            demo.resizeIframe(height);
+        }
+        
+        function enableAutoResize() {
+            demo.autoResizeEnabled = true;
+            demo.updateStatus('autoResizeStatus', 'Enabled');
+            demo.log('Auto-resize enabled', 'success');
+        }
+        
+        function disableAutoResize() {
+            demo.autoResizeEnabled = false;
+            demo.updateStatus('autoResizeStatus', 'Disabled');
+            demo.log('Auto-resize disabled', 'warning');
+        }
+        
+        function clearLog() {
+            demo.logPanel.innerHTML = '';
+            demo.log('Log cleared', 'info');
+        }
+        
+        function simulateContentChange() {
+            demo.sendPostMessage({ 
+                type: 'simulateChange',
+                action: 'addContent',
+                amount: Math.floor(Math.random() * 5) + 1
+            });
+            demo.log('Simulating content change...', 'info');
+        }
+        
+        function testResponsive() {
+            const sizes = [320, 768, 1024, 1200];
+            let index = 0;
+            
+            const testSize = () => {
+                if (index < sizes.length) {
+                    const width = sizes[index];
+                    demo.iframe.style.width = width + 'px';
+                    demo.log(`Testing responsive at ${width}px width`, 'info');
+                    demo.requestIframeResize();
+                    index++;
+                    setTimeout(testSize, 2000);
+                } else {
+                    demo.iframe.style.width = '100%';
+                    demo.log('Responsive test completed', 'success');
+                }
+            };
+            
+            testSize();
+        }
+        
+        function stressTest() {
+            demo.log('Starting stress test...', 'warning');
+            
+            let testCount = 0;
+            const maxTests = 20;
+            
+            const runTest = () => {
+                if (testCount < maxTests) {
+                    const height = Math.floor(Math.random() * 800) + 200;
+                    demo.resizeIframe(height);
+                    testCount++;
+                    setTimeout(runTest, 200);
+                } else {
+                    demo.log(`Stress test completed - ${maxTests} resize operations`, 'success');
+                }
+            };
+            
+            runTest();
+        }
+        
+        // Auto-load demo iframe after 2 seconds
+        setTimeout(() => {
+            loadFromDomain('http://localhost:3000');
+        }, 2000);
+    </script>
+</body>
+</html>

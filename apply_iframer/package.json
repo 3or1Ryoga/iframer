@@ -1,0 +1,57 @@
+{
+  "name": "apply-iframer",
+  "version": "1.0.0",
+  "description": "iframe-based job application system with auto-resize and performance optimization",
+  "main": "index.js",
+  "scripts": {
+    "dev": "cd frontend && npm run dev",
+    "build": "cd frontend && npm run build",
+    "start": "cd frontend && npm run start",
+    "lint": "cd frontend && npm run lint",
+    "test": "npm run test:performance && npm run test:lighthouse",
+    "test:performance": "node scripts/performance-test.js",
+    "test:lighthouse": "lhci autorun",
+    "test:lighthouse:ci": "lhci autorun --config=.lighthouserc.js",
+    "setup:dev": "./scripts/dev-setup.sh",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:build": "docker-compose build",
+    "docker:logs": "docker-compose logs -f",
+    "docker:test": "docker-compose --profile testing up -d",
+    "health:check": "./scripts/dev-setup.sh --health-check",
+    "install:all": "npm install && cd frontend && npm install",
+    "clean": "rm -rf node_modules frontend/node_modules frontend/.next .next",
+    "perf:report": "mkdir -p performance-reports && node scripts/performance-test.js --outputDir=./performance-reports",
+    "perf:stress": "node scripts/performance-test.js --testType=stress",
+    "demo:iframe": "open scripts/iframe-resize-demo.html"
+  },
+  "keywords": [
+    "iframe",
+    "job-application",
+    "auto-resize",
+    "performance",
+    "cors",
+    "postmessage",
+    "nextjs"
+  ],
+  "author": "Apply iFramer Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@lhci/cli": "^0.13.0",
+    "puppeteer": "^23.0.0",
+    "lighthouse": "^12.0.0",
+    "webpack-bundle-analyzer": "^4.9.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/apply-iframer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/apply-iframer/issues"
+  },
+  "homepage": "https://github.com/your-org/apply-iframer#readme",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  }
+}

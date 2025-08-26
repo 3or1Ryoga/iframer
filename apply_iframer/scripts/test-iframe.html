@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iFrame Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        iframe {
+            width: 100%;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            transition: height 0.3s ease;
+        }
+        .controls {
+            margin: 10px 0;
+        }
+        button {
+            background: #0070f3;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 0 5px;
+        }
+        button:hover {
+            background: #0051cc;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 4px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 12px;
+            height: 150px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Apply iFramer - Test Page</h1>
+    
+    <div class="test-container">
+        <h2>Basic iFrame Test</h2>
+        <div class="controls">
+            <button onclick="loadIframe()">Load iFrame</button>
+            <button onclick="reloadIframe()">Reload</button>
+            <button onclick="clearLog()">Clear Log</button>
+        </div>
+        
+        <iframe id="testFrame" src="about:blank" height="400"></iframe>
+        
+        <div>
+            <strong>Event Log:</strong>
+            <div id="log" class="log"></div>
+        </div>
+    </div>
+
+    <div class="test-container">
+        <h2>Multiple Domain Test</h2>
+        <p>Test iframe loading from different origins:</p>
+        <div class="controls">
+            <button onclick="loadFromLocalhost()">localhost:3000</button>
+            <button onclick="loadFrom127()">127.0.0.1:3000</button>
+            <button onclick="loadFromProxy()">localhost:8080</button>
+        </div>
+    </div>
+
+    <script>
+        const iframe = document.getElementById('testFrame');
+        const log = document.getElementById('log');
+        
+        function addLog(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML += `[${timestamp}] ${message}\n`;
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function clearLog() {
+            log.innerHTML = '';
+        }
+        
+        function loadIframe() {
+            const src = 'http://localhost:3000';
+            iframe.src = src;
+            addLog(`Loading iframe from: ${src}`);
+        }
+        
+        function reloadIframe() {
+            iframe.src = iframe.src;
+            addLog('Reloading iframe');
+        }
+        
+        function loadFromLocalhost() {
+            iframe.src = 'http://localhost:3000';
+            addLog('Loading from localhost:3000');
+        }
+        
+        function loadFrom127() {
+            iframe.src = 'http://127.0.0.1:3000';
+            addLog('Loading from 127.0.0.1:3000');
+        }
+        
+        function loadFromProxy() {
+            iframe.src = 'http://localhost:8080';
+            addLog('Loading from localhost:8080 (proxy)');
+        }
+        
+        // Listen for postMessage events
+        window.addEventListener('message', function(event) {
+            addLog(`Message received: ${JSON.stringify(event.data)} from ${event.origin}`);
+            
+            // Handle height adjustment
+            if (event.data.type === 'resize') {
+                iframe.style.height = event.data.height + 'px';
+                addLog(`Height adjusted to: ${event.data.height}px`);
+            }
+        });
+        
+        // Listen for iframe load events
+        iframe.addEventListener('load', function() {
+            addLog('Iframe loaded successfully');
+        });
+        
+        iframe.addEventListener('error', function() {
+            addLog('Error loading iframe');
+        });
+        
+        // Auto-load iframe on page load
+        window.addEventListener('load', function() {
+            addLog('Test page loaded');
+            loadIframe();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# build/deps
+**/node_modules/**
+**/.next/**
+
+# secrets
+.env*
+frontend/.env*
+**/*.pem
+**/*.p12
+**/*service-account*.json
+**/*.b64

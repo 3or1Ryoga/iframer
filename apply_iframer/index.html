@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+</head>
+<body>
+    <h1>こんにちは</h1>
+
+    <iframe
+    src="http://localhost:3000/apply"
+    width="100%"
+    height="600"
+    style="border:0"
+    loading="lazy"
+></iframe>
+<script>
+    window.addEventListener('message', (e) => {
+        const d = e?.data || {};
+        if (d.type === 'resize') {
+        const h = d?.payload?.height || d?.height; // どちらの形式も対応
+        if (typeof h === 'number') {
+            const iframe = document.querySelector('iframe');
+            if (iframe) iframe.style.height = h + 'px';
+        }
+        }
+    });
+</script>
+</body>
+
+</html>
+
